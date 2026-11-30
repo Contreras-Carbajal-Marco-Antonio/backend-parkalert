@@ -1,0 +1,131 @@
+package mx.edu.utez.parkalertapi;
+
+import mx.edu.utez.parkalertapi.dto.AuthDtos.LoginRequest;
+import mx.edu.utez.parkalertapi.dto.AuthDtos.RecoveryCodeRequest;
+import mx.edu.utez.parkalertapi.dto.AuthDtos.ResetPasswordRequest;
+import mx.edu.utez.parkalertapi.dto.AuthDtos.UserResponse;
+import mx.edu.utez.parkalertapi.dto.AuthDtos.VerifyCodeRequest;
+import mx.edu.utez.parkalertapi.dto.ParkingDtos.ParkingResponse;
+import mx.edu.utez.parkalertapi.dto.ReservationDtos.ReservationResponse;
+import mx.edu.utez.parkalertapi.exception.ApiException;
+import mx.edu.utez.parkalertapi.service.AuthService;
+import mx.edu.utez.parkalertapi.service.EmailService;
+import mx.edu.utez.parkalertapi.service.ParkingService;
+import mx.edu.utez.parkalertapi.service.ReservationService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional
+class ParkAlertServiceTests {
+
+    @Autowired AuthService authService;
+    @Autowired ParkingService parkingService;
+    @Autowired ReservationService reservationService;
+
+    /** Se simula el SMTP para poder leer el código que se "envía". */
+    @MockitoBean EmailService emailService;
+
+    private UserResponse login(String email) {
+        return authService.login(new LoginRequest(email, "123"));
+    }
+
+    private ParkingResponse parkingByTitle(String title) {
+        return parkingService.listNearby(19.4326, -99.1332).stream()
+                .filter(p -> p.title().equals(title))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    void login_withDemoUser_andWrongPassword() {
+        UserResponse user = login("CLIENTE@parkalert.mx");
+        assertEquals("cliente", user.role());
+        assertEquals("PZA-492-B", user.carPlate());
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.login(new LoginRequest("cliente@parkalert.mx", "mala")));
+        assertEquals(HttpStatus.UNAUTHORIZED, error.getStatus());
+    }
+
+    @Test
+    void nearby_isSortedByDistance() {
+        List<ParkingResponse> list = parkingService.listNearby(19.4326, -99.1332);
+        assertEquals(4, list.size());
+        assertEquals("Espacio en Calle Reforma", list.get(0).title());
+        for (int i = 1; i < list.size(); i++) {
+            assertTrue(list.get(i - 1).distanceM() <= list.get(i).distanceM());
+        }
+    }
+
+    @Test
+    void reserve_decrementsSpots_andReleaseRestoresThem() {
+        UserResponse client = login("cliente@parkalert.mx");
+        ParkingResponse cochera = parkingByTitle("Cochera Techada Facultad");
+        assertEquals(3, cochera.availableSpots());
+
+        ReservationResponse reservation = reservationService.reserve(cochera.id(), client.id());
+        assertEquals(2, parkingService.get(cochera.id(), null, null).availableSpots());
+
+        ApiException duplicated = assertThrows(ApiException.class,
+                () -> reservationService.reserve(cochera.id(), client.id()));
+        assertEquals(HttpStatus.CONFLICT, duplicated.getStatus());
+
+        reservationService.release(reservation.id());
+        assertEquals(3, parkingService.get(cochera.id(), null, null).availableSpots());
+    }
+
+    @Test
+    void reservingLastStreetSpot_closesIt() {
+        UserResponse client = login("cliente@parkalert.mx");
+        ParkingResponse street = parkingByTitle("Espacio en Calle Reforma");
+
+        reservationService.reserve(street.id(), client.id());
+        ParkingResponse after = parkingService.get(street.id(), null, null);
+        assertEquals(0, after.availableSpots());
+        assertFalse(after.isOpen());
+    }
+
+    @Test
+    void recoveryFlow_sendsCodeByEmail_andChangesPassword() {
+        authService.requestRecoveryCode(new RecoveryCodeRequest("cliente@parkalert.mx"));
+
+        ArgumentCaptor<String> codeCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailService).sendRecoveryCode(eq("cliente@parkalert.mx"), eq("Carlos Mendoza"),
+                codeCaptor.capture(), anyLong());
+        String code = codeCaptor.getValue();
+        assertNotNull(code);
+        assertEquals(4, code.length());
+
+        String wrong = code.equals("0000") ? "1111" : "0000";
+        assertThrows(ApiException.class,
+                () -> authService.verifyRecoveryCode(new VerifyCodeRequest("cliente@parkalert.mx", wrong)));
+
+        authService.verifyRecoveryCode(new VerifyCodeRequest("cliente@parkalert.mx", code));
+        authService.resetPassword(new ResetPasswordRequest("cliente@parkalert.mx", code, "nueva1234"));
+
+        assertEquals("Carlos Mendoza",
+                authService.login(new LoginRequest("cliente@parkalert.mx", "nueva1234")).name());
+        // El código ya no sirve después de usarse
+        assertThrows(ApiException.class,
+                () -> authService.verifyRecoveryCode(new VerifyCodeRequest("cliente@parkalert.mx", code)));
+    }
+}
