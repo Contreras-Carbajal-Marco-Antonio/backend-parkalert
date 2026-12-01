@@ -3,6 +3,7 @@ package mx.edu.utez.parkalertapi.controller;
 import jakarta.validation.Valid;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.RegisterRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.ResetPasswordRequest;
+import mx.edu.utez.parkalertapi.dto.AuthDtos.UpdateProfileRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.UpdateVehicleRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.UserResponse;
 import mx.edu.utez.parkalertapi.dto.CommonDtos.MessageResponse;
@@ -37,6 +38,12 @@ public class UserController {
     @PutMapping("/password")
     public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         return authService.resetPassword(request);
+    }
+
+    /** Perfil: nombre, teléfono y vehículo. */
+    @PutMapping("/{id}/perfil")
+    public UserResponse updateProfile(@PathVariable Long id, @Valid @RequestBody UpdateProfileRequest request) {
+        return authService.updateProfile(id, request);
     }
 
     @PutMapping("/{id}/vehiculo")

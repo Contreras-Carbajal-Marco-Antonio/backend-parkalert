@@ -4,6 +4,7 @@ import mx.edu.utez.parkalertapi.dto.AuthDtos.LoginRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.RecoveryCodeRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.RegisterRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.ResetPasswordRequest;
+import mx.edu.utez.parkalertapi.dto.AuthDtos.UpdateProfileRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.UpdateVehicleRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.UserResponse;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.VerifyCodeRequest;
@@ -94,6 +95,21 @@ public class AuthService {
             user.setBusinessName(request.businessName().trim());
         }
         return UserResponse.from(userRepository.save(user));
+    }
+
+    public UserResponse updateProfile(Long userId, UpdateProfileRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> ApiException.notFound("Usuario no encontrado"));
+        String carModel = request.carModel() == null ? "" : request.carModel().trim();
+        String carPlate = request.carPlate() == null ? "" : request.carPlate().trim().toUpperCase(Locale.ROOT);
+        if ("cliente".equals(user.getRole()) && (carModel.isEmpty() || carPlate.isEmpty())) {
+            throw ApiException.badRequest("Ingresa el modelo y las placas de tu auto");
+        }
+        user.setName(request.name().trim());
+        user.setPhone(request.phone().trim());
+        if (!carModel.isEmpty()) user.setCarModel(carModel);
+        if (!carPlate.isEmpty()) user.setCarPlate(carPlate);
+        return UserResponse.from(user);
     }
 
     public UserResponse updateVehicle(Long userId, UpdateVehicleRequest request) {

@@ -3,6 +3,7 @@ package mx.edu.utez.parkalertapi;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.LoginRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.RecoveryCodeRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.ResetPasswordRequest;
+import mx.edu.utez.parkalertapi.dto.AuthDtos.UpdateProfileRequest;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.UserResponse;
 import mx.edu.utez.parkalertapi.dto.AuthDtos.VerifyCodeRequest;
 import mx.edu.utez.parkalertapi.dto.ParkingDtos.ParkingResponse;
@@ -64,6 +65,22 @@ class ParkAlertServiceTests {
         ApiException error = assertThrows(ApiException.class,
                 () -> authService.login(new LoginRequest("cliente@parkalert.mx", "mala")));
         assertEquals(HttpStatus.UNAUTHORIZED, error.getStatus());
+    }
+
+    @Test
+    void updateProfile_changesNamePhoneAndVehicle() {
+        UserResponse user = login("cliente@parkalert.mx");
+        UserResponse updated = authService.updateProfile(user.id(),
+                new UpdateProfileRequest("  Nuevo Nombre ", "7771234567", "Aveo gris", "abc-123"));
+        assertEquals("Nuevo Nombre", updated.name());
+        assertEquals("7771234567", updated.phone());
+        assertEquals("Aveo gris", updated.carModel());
+        assertEquals("ABC-123", updated.carPlate());
+
+        // Un cliente no puede dejar su vehículo vacío
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.updateProfile(user.id(), new UpdateProfileRequest("Nombre", "777", "", "")));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
     }
 
     @Test

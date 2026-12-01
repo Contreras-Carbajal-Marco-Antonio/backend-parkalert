@@ -54,7 +54,8 @@ public class EmailService {
         try {
             JavaMailSender sender = mailSenderProvider.getObject();
             MimeMessage message = sender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
+            // multipart = true: el correo lleva versión de texto plano y versión HTML
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(from, fromName);
             helper.setTo(to);
             helper.setSubject("ParkAlert - Código para recuperar tu contraseña");
