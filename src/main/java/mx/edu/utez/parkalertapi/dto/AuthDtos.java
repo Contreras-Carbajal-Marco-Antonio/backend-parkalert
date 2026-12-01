@@ -54,12 +54,16 @@ public final class AuthDtos {
     ) {
     }
 
-    /** Datos editables del perfil. El vehículo es obligatorio solo para clientes. */
+    /**
+     * Datos editables del perfil. El vehículo es obligatorio para clientes
+     * y el nombre del negocio para anfitriones.
+     */
     public record UpdateProfileRequest(
             @NotBlank(message = "Ingresa tu nombre completo") @Size(max = 120) String name,
             @NotBlank(message = "Ingresa tu teléfono") @Size(max = 30) String phone,
             @Size(max = 80) String carModel,
-            @Size(max = 20) String carPlate
+            @Size(max = 20) String carPlate,
+            @Size(max = 120) String businessName
     ) {
     }
 

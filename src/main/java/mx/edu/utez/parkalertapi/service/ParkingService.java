@@ -5,7 +5,6 @@ import mx.edu.utez.parkalertapi.dto.ParkingDtos.ParkingRequest;
 import mx.edu.utez.parkalertapi.dto.ParkingDtos.ParkingResponse;
 import mx.edu.utez.parkalertapi.entity.BillingType;
 import mx.edu.utez.parkalertapi.entity.Parking;
-import mx.edu.utez.parkalertapi.entity.ParkingType;
 import mx.edu.utez.parkalertapi.entity.User;
 import mx.edu.utez.parkalertapi.exception.ApiException;
 import mx.edu.utez.parkalertapi.repository.ParkingRepository;
@@ -59,19 +58,17 @@ public class ParkingService {
                 .toList();
     }
 
-    /** Publicar cochera (anfitrión) o lugar en calle (cliente). */
+    /** Publicar un estacionamiento (anfitrión). */
     public ParkingResponse create(ParkingRequest request) {
         if (request.ownerId() == null) throw ApiException.badRequest("Falta el usuario que publica");
         User owner = userRepository.findById(request.ownerId())
                 .orElseThrow(() -> ApiException.notFound("Usuario no encontrado"));
 
         BillingType billing = request.billingType();
-        ParkingType type = request.parkingType() != null ? request.parkingType() : typeFor(billing);
 
         Parking p = new Parking();
         p.setOwner(owner);
         p.setTitle(request.title().trim());
-        p.setParkingType(type);
         p.setBillingType(billing);
         p.setPrice(priceFor(billing, request.price()));
         p.setTotalSpots(request.totalSpots());
@@ -80,7 +77,6 @@ public class ParkingService {
         p.setLat(request.lat());
         p.setLng(request.lng());
         p.setReference(request.reference().trim());
-        p.setAvailabilityLabel(trimToNull(request.availabilityLabel()));
         return ParkingResponse.from(parkingRepository.save(p), null);
     }
 
@@ -93,7 +89,6 @@ public class ParkingService {
 
         p.setTitle(request.title().trim());
         p.setBillingType(billing);
-        p.setParkingType(typeFor(billing));
         p.setPrice(priceFor(billing, request.price()));
         p.setTotalSpots(total);
         p.setAvailableSpots(available == 0 ? total : available);
@@ -134,16 +129,8 @@ public class ParkingService {
                 .orElseThrow(() -> ApiException.notFound("Estacionamiento no encontrado"));
     }
 
-    private static ParkingType typeFor(BillingType billing) {
-        return billing == BillingType.GRATIS ? ParkingType.CALLE : ParkingType.PRIVADO;
-    }
-
     private static BigDecimal priceFor(BillingType billing, BigDecimal price) {
         if (billing == BillingType.GRATIS || price == null) return BigDecimal.ZERO;
         return price;
-    }
-
-    private static String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

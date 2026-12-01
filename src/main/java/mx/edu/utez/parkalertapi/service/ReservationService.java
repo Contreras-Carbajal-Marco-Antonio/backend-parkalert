@@ -46,9 +46,6 @@ public class ReservationService {
             throw ApiException.conflict("Sin lugares disponibles por ahora");
         }
         parking.setAvailableSpots(parking.getAvailableSpots() - 1);
-        if (parking.getAvailableSpots() == 0 && parking.isStreet()) {
-            parking.setOpen(false);
-        }
 
         Reservation reservation = new Reservation();
         reservation.setParking(parking);

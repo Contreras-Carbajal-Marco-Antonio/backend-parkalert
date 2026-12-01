@@ -25,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -71,7 +70,7 @@ class ParkAlertServiceTests {
     void updateProfile_changesNamePhoneAndVehicle() {
         UserResponse user = login("cliente@parkalert.mx");
         UserResponse updated = authService.updateProfile(user.id(),
-                new UpdateProfileRequest("  Nuevo Nombre ", "7771234567", "Aveo gris", "abc-123"));
+                new UpdateProfileRequest("  Nuevo Nombre ", "7771234567", "Aveo gris", "abc-123", null));
         assertEquals("Nuevo Nombre", updated.name());
         assertEquals("7771234567", updated.phone());
         assertEquals("Aveo gris", updated.carModel());
@@ -79,15 +78,29 @@ class ParkAlertServiceTests {
 
         // Un cliente no puede dejar su vehículo vacío
         ApiException error = assertThrows(ApiException.class,
-                () -> authService.updateProfile(user.id(), new UpdateProfileRequest("Nombre", "777", "", "")));
+                () -> authService.updateProfile(user.id(), new UpdateProfileRequest("Nombre", "777", "", "", null)));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+    }
+
+    @Test
+    void updateProfile_ofHost_changesBusinessName() {
+        UserResponse host = login("admin@parkalert.mx");
+        UserResponse updated = authService.updateProfile(host.id(),
+                new UpdateProfileRequest("Laura R.", "5550000000", null, null, "  Estacionamientos Norte "));
+        assertEquals("Laura R.", updated.name());
+        assertEquals("Estacionamientos Norte", updated.businessName());
+
+        // Un anfitrión no puede dejar vacío el nombre de su negocio
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.updateProfile(host.id(), new UpdateProfileRequest("Laura", "555", null, null, " ")));
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
     }
 
     @Test
     void nearby_isSortedByDistance() {
         List<ParkingResponse> list = parkingService.listNearby(19.4326, -99.1332);
-        assertEquals(4, list.size());
-        assertEquals("Espacio en Calle Reforma", list.get(0).title());
+        assertEquals(2, list.size());
+        assertEquals("Cochera Techada Facultad", list.get(0).title());
         for (int i = 1; i < list.size(); i++) {
             assertTrue(list.get(i - 1).distanceM() <= list.get(i).distanceM());
         }
@@ -108,17 +121,6 @@ class ParkAlertServiceTests {
 
         reservationService.release(reservation.id());
         assertEquals(3, parkingService.get(cochera.id(), null, null).availableSpots());
-    }
-
-    @Test
-    void reservingLastStreetSpot_closesIt() {
-        UserResponse client = login("cliente@parkalert.mx");
-        ParkingResponse street = parkingByTitle("Espacio en Calle Reforma");
-
-        reservationService.reserve(street.id(), client.id());
-        ParkingResponse after = parkingService.get(street.id(), null, null);
-        assertEquals(0, after.availableSpots());
-        assertFalse(after.isOpen());
     }
 
     @Test

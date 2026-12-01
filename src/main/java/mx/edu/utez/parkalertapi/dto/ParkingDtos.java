@@ -10,7 +10,6 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import mx.edu.utez.parkalertapi.entity.BillingType;
 import mx.edu.utez.parkalertapi.entity.Parking;
-import mx.edu.utez.parkalertapi.entity.ParkingType;
 
 import java.math.BigDecimal;
 
@@ -24,14 +23,12 @@ public final class ParkingDtos {
     public record ParkingRequest(
             Long ownerId,
             @NotBlank(message = "Ingresa el nombre del estacionamiento") @Size(max = 120) String title,
-            ParkingType parkingType,
             @NotNull(message = "Selecciona la modalidad de cobro") BillingType billingType,
             @PositiveOrZero(message = "El precio no puede ser negativo") BigDecimal price,
             @NotNull @Min(value = 1, message = "Mínimo 1 lugar") @Max(value = 50, message = "Máximo 50 lugares") Integer totalSpots,
             @NotNull @DecimalMin("-90") @DecimalMax("90") Double lat,
             @NotNull @DecimalMin("-180") @DecimalMax("180") Double lng,
-            @NotBlank(message = "Agrega una referencia visual") @Size(max = 400) String reference,
-            @Size(max = 40) String availabilityLabel
+            @NotBlank(message = "Agrega una referencia visual") @Size(max = 400) String reference
     ) {
     }
 
@@ -50,7 +47,6 @@ public final class ParkingDtos {
             Long ownerId,
             String ownerName,
             String title,
-            ParkingType parkingType,
             BillingType billingType,
             BigDecimal price,
             int totalSpots,
@@ -59,18 +55,15 @@ public final class ParkingDtos {
             double lat,
             double lng,
             String reference,
-            String availabilityLabel,
             String updatedAt,
             Double distanceM
     ) {
         public static ParkingResponse from(Parking p, Double distanceMeters) {
-            String ownerName = p.getOwner().getName() + (p.isStreet() ? " (Comunidad)" : "");
             return new ParkingResponse(
                     p.getId(),
                     p.getOwner().getId(),
-                    ownerName,
+                    p.getOwner().getName(),
                     p.getTitle(),
-                    p.getParkingType(),
                     p.getBillingType(),
                     p.getPrice(),
                     p.getTotalSpots(),
@@ -79,7 +72,6 @@ public final class ParkingDtos {
                     p.getLat(),
                     p.getLng(),
                     p.getReference(),
-                    p.getAvailabilityLabel(),
                     p.getUpdatedAt() == null ? null : p.getUpdatedAt().toString(),
                     distanceMeters
             );

@@ -100,15 +100,24 @@ public class AuthService {
     public UserResponse updateProfile(Long userId, UpdateProfileRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> ApiException.notFound("Usuario no encontrado"));
-        String carModel = request.carModel() == null ? "" : request.carModel().trim();
-        String carPlate = request.carPlate() == null ? "" : request.carPlate().trim().toUpperCase(Locale.ROOT);
-        if ("cliente".equals(user.getRole()) && (carModel.isEmpty() || carPlate.isEmpty())) {
-            throw ApiException.badRequest("Ingresa el modelo y las placas de tu auto");
-        }
         user.setName(request.name().trim());
         user.setPhone(request.phone().trim());
-        if (!carModel.isEmpty()) user.setCarModel(carModel);
-        if (!carPlate.isEmpty()) user.setCarPlate(carPlate);
+
+        if (User.ROLE_CLIENTE.equals(user.getRole())) {
+            String carModel = request.carModel() == null ? "" : request.carModel().trim();
+            String carPlate = request.carPlate() == null ? "" : request.carPlate().trim().toUpperCase(Locale.ROOT);
+            if (carModel.isEmpty() || carPlate.isEmpty()) {
+                throw ApiException.badRequest("Ingresa el modelo y las placas de tu auto");
+            }
+            user.setCarModel(carModel);
+            user.setCarPlate(carPlate);
+        } else {
+            String businessName = request.businessName() == null ? "" : request.businessName().trim();
+            if (businessName.isEmpty()) {
+                throw ApiException.badRequest("Ingresa el nombre de tu estacionamiento");
+            }
+            user.setBusinessName(businessName);
+        }
         return UserResponse.from(user);
     }
 

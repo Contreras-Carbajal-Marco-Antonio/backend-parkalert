@@ -17,7 +17,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Estacionamiento o espacio publicado (cochera privada o lugar en calle). */
+/** Estacionamiento publicado por un anfitrión. */
 @Entity
 @Table(name = "estacionamientos")
 public class Parking {
@@ -33,9 +33,10 @@ public class Parking {
     @Column(nullable = false, length = 120)
     private String title;
 
+    /** Siempre PRIVADO: la columna es obligatoria en la BD existente. */
     @Enumerated(EnumType.STRING)
     @Column(name = "parking_type", nullable = false, length = 10)
-    private ParkingType parkingType;
+    private ParkingType parkingType = ParkingType.PRIVADO;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "billing_type", nullable = false, length = 15)
@@ -62,10 +63,6 @@ public class Parking {
     @Column(name = "reference_note", length = 400)
     private String reference;
 
-    /** "Libre ahora", "En 3 min"... (lugares en calle) */
-    @Column(name = "availability_label", length = 40)
-    private String availabilityLabel;
-
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -75,18 +72,12 @@ public class Parking {
         updatedAt = Instant.now();
     }
 
-    public boolean isStreet() {
-        return parkingType == ParkingType.CALLE;
-    }
-
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public User getOwner() { return owner; }
     public void setOwner(User owner) { this.owner = owner; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
-    public ParkingType getParkingType() { return parkingType; }
-    public void setParkingType(ParkingType parkingType) { this.parkingType = parkingType; }
     public BillingType getBillingType() { return billingType; }
     public void setBillingType(BillingType billingType) { this.billingType = billingType; }
     public BigDecimal getPrice() { return price; }
@@ -103,8 +94,6 @@ public class Parking {
     public void setLng(double lng) { this.lng = lng; }
     public String getReference() { return reference; }
     public void setReference(String reference) { this.reference = reference; }
-    public String getAvailabilityLabel() { return availabilityLabel; }
-    public void setAvailabilityLabel(String availabilityLabel) { this.availabilityLabel = availabilityLabel; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

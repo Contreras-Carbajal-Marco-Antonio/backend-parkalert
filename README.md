@@ -48,9 +48,10 @@ Requisito: Java 21.
 | POST | `auth/recovery-code` | Enviar al correo el código de recuperación |
 | POST | `auth/verify-code` | Validar el código |
 | PUT | `usuarios/password` | Restablecer la contraseña |
-| PUT | `usuarios/{id}/vehiculo` | Actualizar el auto y las placas |
+| PUT | `usuarios/{id}/perfil` | Actualizar perfil: nombre, teléfono y auto (cliente) o negocio (anfitrión) |
+| PUT | `usuarios/{id}/vehiculo` | Actualizar solo el auto y las placas |
 | GET | `estacionamientos?lat=&lng=` | Lugares disponibles, ordenados por distancia |
-| POST | `estacionamientos` | Publicar una cochera o un lugar en la calle |
+| POST | `estacionamientos` | Publicar un estacionamiento (anfitrión) |
 | GET / PUT / DELETE | `estacionamientos/{id}` | Ver, editar o eliminar un estacionamiento |
 | PUT | `estacionamientos/{id}/estado` | Marcar como libre u ocupado |
 | PUT | `estacionamientos/{id}/cupos` | Cambiar los cupos disponibles |
