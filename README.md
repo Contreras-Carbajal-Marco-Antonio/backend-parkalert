@@ -5,9 +5,8 @@
 | Nombre | Matrícula |
 |--------|-----------|
 | Contreras Carbajal Marco Antonio | 20253DS010 |
-| Nombre del integrante | Matrícula |
-| Nombre del integrante | Matrícula |
-| Nombre del integrante | Matrícula |
+| Flores Beltran Daniel Jared | 20243DS034 |
+| Rios Aguilar Dulce Janet | 20243DS048 |
 
 ## Descripción
 
